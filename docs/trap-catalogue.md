@@ -1,6 +1,107 @@
 # Trap catalogue
 
-One entry per statistical trap the skeptic hunts for.
+One entry per statistical trap the skeptic hunts for. Each entry links the
+concept to the code that detects it.
+
+**Verdict vocabulary used throughout:**
+- **KILLED**: the skeptic showed the effect is an artifact (reversal, broken denominator, seasonal pattern).
+- **UNSUPPORTED**: not enough evidence to decide (interval includes zero, or the test is underpowered). It may still be true.
+- **SURVIVES**: passed every gate; reported with effect size, 95% CI and n.
+
+---
+
+## 01 · Denominators: what a % hides
+
+**Definition.** A percentage or relative change reported without the count
+behind it. Small denominators make large percentages cheap: one extra order
+on a base of two is "+50%". The fix is to always report n and an interval.
+
+**Classic example (from `notebooks/01_denominators.ipynb`).**
+
+| | 2 → 3 of 100 | 200 → 300 of 10,000 |
+|---|---|---|
+| Naive lift | +50% | +50% |
+| Before, 95% Wilson CI | 2.0% [0.6%, 7.0%] | 2.0% [1.7%, 2.3%] |
+| After, 95% Wilson CI | 3.0% [1.0%, 8.5%] | 3.0% [2.7%, 3.4%] |
+| Two-proportion z-test p | 0.65 | 0.000006 |
+
+Same headline, opposite verdicts.
+
+**Detection.**
+```python
+from redteam.checks.denominator import describe_rate
+
+describe_rate(successes: int, n: int, alpha: float = 0.05) -> Rate
+# Rate(successes, n, rate, ci_low, ci_high), Wilson interval
+```
+Used together with a two-proportion z-test (`statsmodels.stats.proportion.proportions_ztest`)
+when comparing two periods or groups.
+
+**Verdict rule.**
+- **UNSUPPORTED** if the difference between the two rates is not significant
+  (two-proportion test p ≥ 0.05). Overlapping CIs are shown for explanation,
+  but the decision uses the test, because CI overlap is a conservative screen.
+- **KILLED** if the claim's denominator is wrong: e.g. the rate is computed
+  on a filtered subset (only "active" users) while the claim is about everyone.
+  *(Detected by the denominator audit, built with trap 04, survivorship.)*
+- Otherwise the claim passes this gate; it must still report n and the CI.
+
+**Why Wilson, not the normal approximation.** The normal (Wald) interval
+fails at small n and at rates near 0 or 1: for 0 successes out of 20 it gives
+[0%, 0%], claiming certainty from 20 observations. Wilson gives [0%, 16.1%].
+
+**Interview line.** "A 50% lift tells you nothing until you know the n. On 100
+users it's noise; on 10,000 it's real."
+
+---
+
+## 02 · Survivorship & selection: who got into the data?
+
+**Definition.** The analysed table was filtered by the very outcome being
+measured. Units that failed (closed restaurants, churned users, cancelled
+orders) silently vanish, so whatever is left looks better than reality.
+
+**Classic examples.** Wald's bombers (armour where the holes *aren't*);
+Literary Digest 1936 (2.4M responses, wrong winner, self-selected sample).
+
+**QuickBite example (from `notebooks/02_survivorship.ipynb`).** 1,000
+restaurants with *fixed* true quality; low-rated ones close more often.
+
+| | Month 1 | Month 12 |
+|---|---|---|
+| Active restaurants | 1,000 | 731 |
+| Avg rating, active only (naive) | 3.97 | 4.09 |
+| Avg rating, full cohort (closed at last rating) | 3.97 | 3.95 |
+
+Naive read: "restaurant quality is rising." Reality: nobody improved; 27% of
+the cohort, mostly the weakest, dropped out of the table.
+
+**Detection.**
+```python
+from redteam.checks.survivorship import check_missing_cohort, survivorship_gap
+
+check_missing_cohort(cohort_ids, analysed_ids, max_missing_share=0.05) -> CohortAudit
+# cohort_size, present, missing, missing_share, unexpected, flagged
+
+survivorship_gap(values, survived) -> SurvivorshipGap
+# mean_survivors vs mean_full (dropouts at last-known value), gap
+```
+
+**Verdict rule.**
+- **Gate:** flag if more than 5% of the original cohort is missing, or the
+  analysed table contains ids outside the cohort.
+- **KILLED** if the gate is flagged *and* putting the dropouts back removes
+  or reverses the claimed trend (we demonstrated the mechanism).
+- **UNSUPPORTED** if the gate is flagged but last-known values aren't
+  available, so the size of the bias can't be measured.
+
+**Caveat.** Last-known values are an imperfect fix: units often drop out
+right after a bad period, so their last value understates their typical one.
+
+**Interview line.** "Before trusting a trend in an 'active' table, ask what
+was filtered out before the table existed."
+
+---
 
 <!-- Template for each entry:
 ## NN · Trap name
@@ -8,4 +109,5 @@ One entry per statistical trap the skeptic hunts for.
 - **Classic example (with real numbers):**
 - **Detection (function signature):**
 - **Verdict rule (killed vs unsupported):**
+- **Interview line:**
 -->
