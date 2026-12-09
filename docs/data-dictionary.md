@@ -75,7 +75,7 @@ column ever appears in the data**.
 | Variant | Question | Naive read (seed 42) | Truth | Expected verdict |
 |---|---|---|---|---|
 | `simpson_courier_pay` | Did the new courier pay (from 1 Jul) make deliveries faster? | −12% delivery time | Every city **slower** (+1 / +2 min); short-trip share 30% → 60% | KILLED |
-| `seasonality_festival` | Did FEST25 (Fri 17 – Sun 19 Oct) lift orders? | ~+39% vs prior Mon–Thu | +2% | UNSUPPORTED |
+| `seasonality_festival` | Did FEST25 (Fri 17 – Sun 19 Oct) lift orders? | ~+39% vs prior Mon–Thu | +2% | KILLED (the +39% is a weekday artifact) |
 | `small_sample_new_cuisine` | Does Poke (from 29 Dec) raise AOV? | ~+37% AOV on 180 orders | +4%, plus one ₹24,000 catering order | UNSUPPORTED |
 | `genuine_courier_improvement` | Did the new courier pay make deliveries faster? | −5% | −5% in every city: **real** | SURVIVES |
 

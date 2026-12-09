@@ -191,6 +191,46 @@ outlier_sensitivity(baseline, comparison, drop_top_share=0.01) -> OutlierCheck
 
 ---
 
+## 05 · Seasonality: compare like with like
+
+**Definition.** A before/after comparison where "before" and "after" fall on
+different parts of a cycle. Food delivery has a strong weekly cycle, so any
+weekend compared with the preceding weekdays shows a "lift", promo or not.
+
+**QuickBite example (`seasonality_festival`).** FEST25 ran Fri 17 – Sun 19 Oct.
+Naive read: daily orders +39% vs the preceding Mon–Thu. Against the same
+weekdays in the previous 6 weeks: +2.6% (95% prediction interval −0.7% to
++5.9%). True lift in the generator: +2%. Across seeds 1–10 the naive read
+ranged from +26% to +41%; it always fell outside the honest interval.
+
+**Detection.**
+```python
+from redteam.checks.seasonality import same_weekday_lift
+
+same_weekday_lift(daily, treatment_days, n_reference_weeks=6,
+                  naive_baseline_days=None) -> SeasonalityCheck
+# lift vs the same weekdays in k prior weeks, prediction interval,
+# naive_weekday_mismatch, naive_is_artifact
+```
+Uses several reference weeks, not one: with a single prior weekend the honest
+lift swung from −1% to +12% across seeds.
+
+**Verdict rule.**
+- **Gate (KILLED):** the naive baseline used different weekdays *and* the
+  claimed lift lies outside the same-weekday prediction interval. The claimed
+  number is a demonstrated artifact with a named mechanism.
+- **UNSUPPORTED:** the baseline is fine, but the same-weekday interval includes 0.
+- Note what is killed: the *claimed +39%*. Whether the promo had any small
+  effect is a separate question, answered by the honest interval in the report.
+
+**Known limitation.** Steady growth makes older reference weeks smaller,
+biasing the lift up by about (k+1)/2 weeks of growth (~1% here).
+
+**Interview line.** "Never compare a promo weekend with the weekdays before
+it. Compare it with the same weekdays in previous weeks."
+
+---
+
 <!-- Template for each entry:
 ## NN · Trap name
 - **Definition (3 lines, plain English):**

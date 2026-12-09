@@ -235,7 +235,9 @@ def seasonality_festival(cfg: Config = Config()):
         "true_effect_pct": 2.0,
         "naive_lift_pct_vs_prior_mon_thu": round(float(naive) * 100, 2),
         "mechanism": "promo ran Fri-Sun; weekends always have ~28% more orders than Mon-Thu",
-        "expected_verdict": "UNSUPPORTED",
+        "expected_verdict": "KILLED",
+        "verdict_reason": "the claimed lift is an artifact of comparing weekends with weekdays; "
+                          "the honest same-weekday lift is small (true +2%)",
     }
     return {"cities": CITIES.copy(), "restaurants": restaurants, "customers": customers, "orders": orders}, truth
 
