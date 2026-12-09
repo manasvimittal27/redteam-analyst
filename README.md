@@ -42,7 +42,14 @@ Three honest verdicts, because "not proven" isn't "false":
 
 ## The demo
 
-![Streamlit app: claim, attacks, verdict, chart](docs/img/case-page.png)
+![Case page: the claim, a verdict you can't miss, then the evidence](docs/img/case-page.png)
+
+<details><summary>Overview page and phone layout</summary>
+
+![Overview: four claims, three don't survive](docs/img/overview.png)
+
+<img src="docs/img/mobile.png" alt="Case page on a phone" width="300">
+</details>
 
 | Scenario | Naive claim | Verdict | Why |
 |---|---|---|---|
@@ -69,7 +76,7 @@ The statistics behind every check, with real-data examples (including Berkeley a
 git clone https://github.com/manasvimittal27/redteam-analyst.git && cd redteam-analyst
 python3 -m venv .venv && source .venv/bin/activate      # Python 3.11+
 pip install -r requirements.txt && pip install -e .
-pytest -q                          # 90 tests
+pytest -q                          # 99 tests
 streamlit run app.py               # the demo, no API key needed
 ```
 
@@ -88,7 +95,9 @@ src/redteam/
   data/        QuickBite generator + CLI
   models.py    typed Question / Insight / CheckResult / Judgement (Pydantic)
   proposer.py  skeptic.py  judge.py  pipeline.py  evaluate.py  charts.py
-app.py         Streamlit demo
+  ui/          page renderers, plain-English verdict text, visual theme
+app.py         Streamlit entry point (navigation)
+views/         one small file per page
 notebooks/     one notebook per trap, with real numbers
 docs/          trap catalogue, data dictionary
 eval/          evaluation results

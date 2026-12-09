@@ -13,18 +13,19 @@ from plotly.subplots import make_subplots
 from redteam.checks.power import compare_means
 from redteam.models import Insight, Judgement
 
-GREY, RED, TEAL, AMBER = "#8a93a6", "#e05252", "#2bb38a", "#e0a43a"
+GREY, RED, TEAL, AMBER = "#8a93a6", "#c92a2a", "#0b7a5c", "#b7791f"  # verdict colours match the UI
 VERDICT_COLOR = {"KILLED": RED, "UNSUPPORTED": AMBER, "SURVIVES": TEAL}
 
 
 def _layout(fig: go.Figure, title: str, height: int = 420) -> go.Figure:
     fig.update_layout(
-        title={"text": title, "x": 0.01, "xanchor": "left", "font": {"size": 17}},
+        title={"text": title, "x": 0.01, "xanchor": "left", "font": {"size": 17, "weight": 700}},
         height=height, margin={"l": 50, "r": 20, "t": 80, "b": 50},
         plot_bgcolor="white", paper_bgcolor="white", legend={"orientation": "h", "y": -0.18},
         font={"family": "Inter, system-ui, sans-serif", "color": "#1b2333"},
     )
-    fig.update_yaxes(gridcolor="#eceef2", zeroline=False)
+    fig.update_yaxes(gridcolor="#eceef2", zeroline=False, automargin=True)
+    fig.update_xaxes(automargin=True)
     return fig
 
 
@@ -51,7 +52,7 @@ def segment_chart(con: duckdb.DuckDBPyConnection, insight: Insight, judgement: J
 
     fig = make_subplots(rows=1, cols=2, column_widths=[0.28, 0.72], shared_yaxes=True,
                         subplot_titles=(f"All {seg} segments", f"Split by {seg}"))
-    fig.add_bar(x=[q.baseline_label, q.comparison_label], y=[insight.baseline_value, insight.comparison_value],
+    fig.add_bar(x=["Before", "After"], y=[insight.baseline_value, insight.comparison_value],
                 marker_color=[GREY, TEAL], showlegend=False, row=1, col=1)
     after_color = RED if judgement.verdict == "KILLED" else TEAL
     fig.add_bar(x=wide.index, y=wide["baseline"], name=q.baseline_label, marker_color=GREY, row=1, col=2)
@@ -126,7 +127,7 @@ def precision_chart(con: duckdb.DuckDBPyConnection, insight: Insight, judgement:
                     showlegend=False)
     fig.add_vline(x=0, line_dash="dash", line_color=GREY)
     name = (q.metric_label or q.metric).split(" (")[0]
-    fig.update_xaxes(title_text=f"Lift in average {name}, with 95% CI", ticksuffix="%")
+    fig.update_xaxes(title_text=f"Lift in avg {name} (95% CI)", ticksuffix="%")
     fig.update_yaxes(autorange="reversed")
     return _layout(fig, title, height=320)
 
