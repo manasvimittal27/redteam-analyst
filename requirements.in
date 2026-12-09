@@ -1,0 +1,9 @@
+# Top-level dependencies. Exact pins live in requirements.txt (pip freeze).
+duckdb
+pandas
+numpy
+scipy
+statsmodels
+pydantic
+pytest
+jupyter

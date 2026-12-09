@@ -1,0 +1,9 @@
+[project]
+name = "redteam-analyst"
+version = "0.1.0"
+description = "An analyst that tries to kill its own insights: adversarial statistical validation with known ground truth."
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]

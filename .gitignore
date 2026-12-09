@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+*.egg-info/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Data: generated or downloaded, never committed
+data/*
+!data/.gitkeep
+ground_truth/
+
+# Secrets & OS
+.env
+.DS_Store
