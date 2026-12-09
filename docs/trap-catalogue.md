@@ -103,6 +103,50 @@ was filtered out before the table existed."
 
 ---
 
+## 03 · Confounding & Simpson's paradox
+
+**Definition.** A difference that appears overall weakens, vanishes or
+reverses inside the subgroups, because the mix of subgroups differs between
+the two things being compared. The overall number is a weighted average, and
+the weights moved.
+
+**Classic example: Berkeley admissions, 1973 (real data).** Men were admitted
+at 44.5% and women at 30.4% overall (−14 points), yet women had the higher
+admit rate in 4 of the 6 largest departments. Women applied mostly to
+departments that rejected most applicants of either gender.
+
+**QuickBite example (Case B, `notebooks/03_simpson.ipynb`).** After the new
+courier pay, average delivery time fell from 35.2 to 31.3 minutes (−11%),
+while **every one of 4 cities got slower**. Short-trip cities went from about
+30% to 59% of orders.
+
+**Detection.**
+```python
+from redteam.checks.segments import check_segment_reversal
+
+check_segment_reversal(df, metric, compare_col, baseline, comparison,
+                       segment_col, min_n=100) -> ReversalCheck
+# overall_change, per-segment change & mix shares, n_reversed, all_reverse, flagged
+```
+Segments with fewer than `min_n` rows in either group are reported but can't
+trigger a reversal: tiny segments flip sign by chance.
+
+**Verdict rule.**
+- **Gate:** `flagged` (any eligible segment points the opposite way) sends the
+  claim to causal review. A reversal alone is **not** an automatic kill.
+- **KILLED** if the segment variable is a **confounder** (it drives both the
+  mix and the outcome, independently of the change being evaluated), so the
+  per-segment comparison is the honest one.
+- If the change itself caused the mix shift, the segment is a **mediator**:
+  the overall number can be right, and the report must explain the mechanism.
+- **UNSUPPORTED** if the causal direction can't be established from the data.
+
+**Interview line.** "Before trusting an overall comparison, split it by the
+segments that could differ in mix, and if it flips, ask whether that segment
+is a confounder or a mediator."
+
+---
+
 <!-- Template for each entry:
 ## NN · Trap name
 - **Definition (3 lines, plain English):**
