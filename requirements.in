@@ -7,3 +7,5 @@ statsmodels
 pydantic
 pytest
 jupyter
+streamlit
+plotly

@@ -1,30 +1,102 @@
-# Red-Team Analyst
+# 🛡️ Red-Team Analyst
 
-> Most AI analysts confidently report the wrong insight. This one has a red team: every claim is attacked for Simpson's paradox, seasonality, survivorship and small samples, and only what survives gets a score.
+> **Most AI analysts confidently report the wrong insight. This one has a red team.**
+> Every claim is attacked for Simpson's paradox, seasonality and small samples, and only what survives gets a score.
 
-**Status:** 🚧 Week 3 of 4: the full proposer → skeptic → judge pipeline runs end to end with no LLM.
+[![tests](https://github.com/manasvimittal27/redteam-analyst/actions/workflows/tests.yml/badge.svg)](https://github.com/manasvimittal27/redteam-analyst/actions/workflows/tests.yml)
+
+*"Red-teaming" here means attacking the **conclusion**, not the AI model.*
+
+![The courier-pay case: 12% faster overall, slower in every city](docs/img/kill-chart.png)
+
+**In 30 seconds:** a naive analyst concludes that a new courier pay scheme made deliveries **12% faster**.
+The skeptic splits the same data by city: deliveries got **slower in every single city**. Orders had shifted toward short-trip cities, so the "improvement" is a mix artifact (Simpson's paradox). Verdict: **KILLED**. The same pipeline lets a genuine 5% improvement **SURVIVE** with a robustness score of 98/100.
 
 ## How it works
 
-1. **Proposer**: a deliberately naive analyst. It answers a stakeholder question with one overall comparison and states a confident claim. Every number comes from saved SQL (DuckDB).
-2. **Skeptic**: re-queries the raw rows and attacks the claim with coded checks: segment reversal (Simpson's paradox), same-weekday seasonality, precision (Welch CI), power, and outlier sensitivity. See the [trap catalogue](docs/trap-catalogue.md).
-3. **Judge**: deterministic. **Gates first**: any demonstrated artifact means **KILLED**, with no averaging. Weak evidence means **UNSUPPORTED**. Only claims that pass every check get a 0–100 robustness score and **SURVIVE**.
+```mermaid
+flowchart LR
+    Q[Stakeholder question] --> P[Proposer<br/>naive analyst<br/>every number from saved SQL]
+    P -->|typed claim| S[Skeptic<br/>re-queries raw rows<br/>runs coded attacks]
+    S -->|check results| J{Judge<br/>deterministic}
+    J -->|a gate fails| K[KILLED<br/>demonstrated artifact]
+    J -->|evidence too weak| U[UNSUPPORTED<br/>not shown either way]
+    J -->|passes everything| V[SURVIVES<br/>+ robustness score 0-100]
+    G[(ground_truth/*.json<br/>sealed)] -.->|read only by| E[Evaluation harness]
+    K & U & V --> E
+```
 
-Tested on **QuickBite**, a fictional food-delivery marketplace with planted traps whose true answers are sealed away from the pipeline ([data dictionary](docs/data-dictionary.md)).
+| Agent | What it does | Why it's built this way |
+|---|---|---|
+| **Proposer** | Answers with one overall comparison and states a confident claim | Naive *on purpose*: the skeptic needs real mistakes to catch. Every number re-runs from its SQL (tested). |
+| **Skeptic** | Segment reversal, same-weekday seasonality, Welch CI, power, outlier sensitivity | An LLM-only skeptic shares the proposer's blind spots. Code can't be talked out of a failed test. |
+| **Judge** | **Gates first, then score** | A weighted average can hide a fatal flaw: one sign-flip with everything else perfect used to read as "75: Survives". A failed gate now kills, full stop (tested). |
 
-## Results so far
+Three honest verdicts, because "not proven" isn't "false":
+- **KILLED**: the claimed effect was shown to be an artifact, with a named mechanism.
+- **UNSUPPORTED**: the evidence is too weak to decide (the interval includes zero, the test is underpowered, or one outlier drives the result).
+- **SURVIVES**: passed every check. Reported with effect size, 95% CI, n and a robustness score.
 
-On 4 scenarios × 10 seeds (3 traps + 1 genuine control): every trap caught, no genuine effect killed. **These are design-set results**: the traps and checks were built together, so this shows internal consistency, not generalisation. Held-out cases come next. Details and caveats: [eval/results.md](eval/results.md).
+## The demo
 
-Note: "red-teaming" here means attacking the *conclusion*, not the AI model.
+![Streamlit app: claim, attacks, verdict, chart](docs/img/case-page.png)
+
+| Scenario | Naive claim | Verdict | Why |
+|---|---|---|---|
+| Courier pay | Deliveries 12% faster | **KILLED** | Slower in 6 of 6 cities; city mix shifted (Simpson's paradox) |
+| Festival promo | Orders +39% | **KILLED** | Compared a weekend with weekdays; same-weekday lift is +2.6% |
+| New cuisine | Order value +37% | **UNSUPPORTED** | 180 orders, one ₹24,000 catering order; the CI includes zero |
+| Courier pay (control) | Deliveries 5% faster | **SURVIVES** (98/100) | Holds in every city, precise, well-powered, robust to outliers |
+
+## Results
+
+Scored against sealed ground truth on 4 scenarios × 10 seeds: **every trap caught, no genuine effect killed** ([eval/results.md](eval/results.md)).
+
+**Read that honestly:** these are *design-set* results. The traps and checks were built together, so this shows the pieces are consistent, not that they generalise. Held-out cases (combined traps, a trap with no named check) are the next milestone, and I expect them to score lower.
+
+## Data
+
+**QuickBite** is a fictional food-delivery marketplace generated by seeded code: 6 cities, ~132k orders a year, weekday seasonality, growth and skewed baskets. Each scenario is the base reality plus exactly one planted distortion, with the true answer sealed in `ground_truth/` where only the evaluation harness can read it (enforced by a test). See the [data dictionary](docs/data-dictionary.md). **Synthetic data: no real company, city or person.**
+
+The statistics behind every check, with real-data examples (including Berkeley admissions, 1973), are in the [trap catalogue](docs/trap-catalogue.md) and [notebooks](notebooks/).
 
 ## Run it
+
 ```bash
-python3 -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
-pip install -e .
-pytest -q
-python -m redteam.data.generate   # builds the synthetic data + sealed ground truth
-python -m redteam.pipeline        # runs proposer -> skeptic -> judge on every scenario
-python -m redteam.evaluate        # scores verdicts against ground truth -> eval/results.md
+git clone https://github.com/manasvimittal27/redteam-analyst.git && cd redteam-analyst
+python3 -m venv .venv && source .venv/bin/activate      # Python 3.11+
+pip install -r requirements.txt && pip install -e .
+pytest -q                          # 90 tests
+streamlit run app.py               # the demo, no API key needed
 ```
+
+Command-line versions:
+```bash
+python -m redteam.data.generate    # write the synthetic data + sealed ground truth
+python -m redteam.pipeline         # proposer -> skeptic -> judge on every scenario
+python -m redteam.evaluate         # score verdicts against ground truth -> eval/results.md
+```
+
+## Project layout
+
+```
+src/redteam/
+  checks/      denominator · survivorship · segments · power · seasonality   (pure functions)
+  data/        QuickBite generator + CLI
+  models.py    typed Question / Insight / CheckResult / Judgement (Pydantic)
+  proposer.py  skeptic.py  judge.py  pipeline.py  evaluate.py  charts.py
+app.py         Streamlit demo
+notebooks/     one notebook per trap, with real numbers
+docs/          trap catalogue, data dictionary
+eval/          evaluation results
+```
+
+## Limitations & next steps
+
+- **Held-out evaluation** with combined traps and a trap the skeptic has no check for. Report the misses.
+- **An LLM layer** with jobs that need judgment: turning free-form questions into typed claims, and proposing which variables to split on. It will be measured against a fixed-rule baseline, and the deterministic judge keeps the final word.
+- Segment roles (confounder vs mediator) are declared by the analyst with a reason; they are not inferred.
+- Robustness-score weights are a starting proposal, not tuned on held-out data.
+- A real-data case on the Olist e-commerce dataset.
+
+Built with Python, DuckDB, pandas, SciPy, statsmodels, Pydantic, Plotly and Streamlit.
