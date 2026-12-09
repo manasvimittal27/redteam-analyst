@@ -73,8 +73,8 @@ def test_invariants(base, variants, name):
 
 def test_weekend_seasonality_is_present(base):
     daily = base["orders"].groupby("order_date").size()
-    weekend = daily[daily.index.dayofweek >= 4].mean()
-    weekday = daily[daily.index.dayofweek < 4].mean()
+    weekend = daily[daily.index.day_of_week >= 4].mean()
+    weekday = daily[daily.index.day_of_week < 4].mean()
     assert 1.15 < weekend / weekday < 1.45
 
 
@@ -135,7 +135,9 @@ def test_unknown_variant_raises():
 
 def test_cli_writes_parquet_and_sealed_truth(tmp_path):
     counts = write_variant("simpson_courier_pay", SMALL, tmp_path / "data", tmp_path / "truth")
-    n = duckdb.sql(f"SELECT count(*) FROM '{tmp_path / 'data' / 'simpson_courier_pay' / 'orders.parquet'}'").fetchone()[0]
+    path = (tmp_path / "data" / "simpson_courier_pay" / "orders.parquet").as_posix()
+    with duckdb.connect() as con:
+        n = con.execute(f"SELECT count(*) FROM '{path}'").fetchall()[0][0]
     assert n == counts["orders"]
     truth = json.loads((tmp_path / "truth" / "simpson_courier_pay.json").read_text())
     assert truth["expected_verdict"] == "KILLED"

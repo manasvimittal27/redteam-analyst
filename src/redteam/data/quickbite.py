@@ -89,7 +89,7 @@ SharesFn = Callable[[pd.DatetimeIndex], np.ndarray]  # dates -> (n_dates, n_citi
 def _orders(rng, cfg, restaurants, customers, shares_fn: SharesFn | None = None) -> pd.DataFrame:
     dates = pd.date_range(cfg.start, periods=cfg.days, freq="D")
     t = np.arange(cfg.days) / 365
-    expected = cfg.orders_per_day * WEEKDAY_FACTOR[dates.dayofweek] * (1 + cfg.annual_growth) ** t
+    expected = cfg.orders_per_day * WEEKDAY_FACTOR[dates.day_of_week] * (1 + cfg.annual_growth) ** t
     counts = rng.poisson(expected)
     order_dates = np.repeat(dates.values, counts)
 
@@ -110,7 +110,7 @@ def _orders(rng, cfg, restaurants, customers, shares_fn: SharesFn | None = None)
         customer_id[mask] = rng.choice(customers.loc[customers["home_city"] == c, "customer_id"], mask.sum())
 
     rest = restaurants.set_index("restaurant_id").loc[restaurant_id]
-    weekend = pd.DatetimeIndex(order_dates).dayofweek >= 5
+    weekend = pd.DatetimeIndex(order_dates).day_of_week >= 5
     minutes = (
         CITIES["base_minutes"].to_numpy()[city_idx]
         + WEEKEND_EXTRA_MINUTES * weekend
