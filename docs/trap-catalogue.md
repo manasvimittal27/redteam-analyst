@@ -147,6 +147,50 @@ is a confounder or a mediator."
 
 ---
 
+## 04 · Small samples, confidence intervals & power
+
+**Definition.** An effect estimated from too little data. Precision grows
+only with √n, small groups produce the most extreme results by chance, and in
+a small sample one unusual row can manufacture an effect.
+
+**Classic example.** Rankings of schools, hospitals or stores by average
+outcome: both the "best" and "worst" lists are dominated by the smallest
+units. In `notebooks/04_small_samples.ipynb`, 200 restaurants with
+*identical* true AOV: the top-10 and bottom-10 have a median of 10 orders,
+versus 50 for all restaurants.
+
+**QuickBite example (from the same notebook).** A new cuisine "lifted AOV
++39%" on 180 orders. One ₹24,000 catering order drove it: the Welch CI was
+[−107, +415] (p = 0.25), dropping the top 1% of orders cut the lift to +8.5%
+(CI still includes 0), and detecting a ₹40 (10%) lift needs about 463 orders
+per group. True lift in the generator: about +4%.
+
+**Detection.**
+```python
+from redteam.checks.power import compare_means, check_power, outlier_sensitivity
+
+compare_means(baseline, comparison, alpha=0.05) -> MeanDiff
+# diff, rel_lift, Welch CI, p_value, ci_includes_zero
+check_power(baseline, comparison, min_effect, alpha=0.05, power=0.8) -> PowerCheck
+# n_required_per_group vs n_smallest_group -> underpowered
+outlier_sensitivity(baseline, comparison, drop_top_share=0.01) -> OutlierCheck
+# full vs trimmed result -> fragile
+```
+
+**Verdict rule.**
+- **UNSUPPORTED** if any of: the CI includes 0, the test is underpowered for
+  the pre-agreed minimum effect, or the result is fragile to dropping the top 1%.
+- Small-sample problems almost never justify **KILLED**: weak evidence for an
+  effect is not evidence of no effect.
+- Power is computed for a minimum effect of interest chosen *before* looking
+  at results. Never compute "observed power" from the observed effect: it is
+  a restatement of the p-value and adds nothing.
+
+**Interview line.** "How big, how precise, and on how many? A +39% lift on
+180 orders with one catering order in it is a coin flip with extra steps."
+
+---
+
 <!-- Template for each entry:
 ## NN · Trap name
 - **Definition (3 lines, plain English):**

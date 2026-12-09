@@ -18,3 +18,6 @@ ground_truth/
 # Secrets & OS
 .env
 .DS_Store
+
+# Anaconda Navigator / Jupyter extension state
+anaconda_projects/
