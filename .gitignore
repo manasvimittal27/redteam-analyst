@@ -8,6 +8,7 @@ venv/
 
 # Jupyter
 .ipynb_checkpoints/
+.virtual_documents/
 
 # Data: generated or downloaded, never committed
 data/*
