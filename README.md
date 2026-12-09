@@ -4,6 +4,9 @@
 > Every claim is attacked for Simpson's paradox, seasonality and small samples, and only what survives gets a score.
 
 [![tests](https://github.com/manasvimittal27/redteam-analyst/actions/workflows/tests.yml/badge.svg)](https://github.com/manasvimittal27/redteam-analyst/actions/workflows/tests.yml)
+[![Live demo](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://redteam-analyst.streamlit.app)
+
+**▶ Live demo: [redteam-analyst.streamlit.app](https://redteam-analyst.streamlit.app)**, no install and no API key. (Free hosting sleeps when idle; the first load can take ~30 seconds.)
 
 *"Red-teaming" here means attacking the **conclusion**, not the AI model.*
 

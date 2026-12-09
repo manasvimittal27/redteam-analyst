@@ -22,7 +22,7 @@ def _layout(fig: go.Figure, title: str, height: int = 420) -> go.Figure:
         title={"text": title, "x": 0.01, "xanchor": "left", "font": {"size": 17}},
         height=height, margin={"l": 50, "r": 20, "t": 80, "b": 50},
         plot_bgcolor="white", paper_bgcolor="white", legend={"orientation": "h", "y": -0.18},
-        font={"family": "Inter, system-ui, sans-serif"},
+        font={"family": "Inter, system-ui, sans-serif", "color": "#1b2333"},
     )
     fig.update_yaxes(gridcolor="#eceef2", zeroline=False)
     return fig
@@ -147,5 +147,6 @@ def gauge(score: float) -> go.Figure:
                          {"range": [75, 100], "color": "#e6f4ef"}]},
         title={"text": "Robustness score"},
     ))
-    fig.update_layout(height=240, margin={"l": 40, "r": 40, "t": 60, "b": 10})
+    fig.update_layout(height=240, margin={"l": 40, "r": 40, "t": 60, "b": 10},
+                      paper_bgcolor="white", font={"color": "#1b2333"})
     return fig

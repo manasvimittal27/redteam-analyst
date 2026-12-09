@@ -121,12 +121,12 @@ def scenario(label: str):
         st.markdown(f"**What would change my mind:** {j.what_would_change_my_mind}")
     with right:
         if j.robustness_score is not None:
-            st.plotly_chart(gauge(j.robustness_score), width="stretch")
+            st.plotly_chart(gauge(j.robustness_score), width="stretch", theme=None)
         else:
             st.caption("No robustness score: only claims that pass every check are scored.")
 
     st.subheader("4 · The chart")
-    st.plotly_chart(kill_chart(con, insight, j), width="stretch")
+    st.plotly_chart(kill_chart(con, insight, j), width="stretch", theme=None)
 
     with st.expander("Reveal the planted truth (the pipeline never saw this)"):
         st.json({k: v for k, v in truth.items() if k != "config"})
